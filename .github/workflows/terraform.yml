@@ -1,0 +1,77 @@
+name: terraform
+
+on:
+  pull_request:
+    paths:
+      - "bootstrap/**"
+      - "modules/**"
+      - "envs/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "bootstrap/**"
+      - "modules/**"
+      - "envs/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to apply
+        required: true
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      apply:
+        description: Apply changes
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  validate-and-plan:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment:
+          - dev
+          - staging
+          - prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - working-directory: envs/${{ matrix.environment }}
+        run: terraform init -backend-config=backend.hcl
+      - run: terraform fmt -check -recursive
+      - working-directory: envs/${{ matrix.environment }}
+        run: terraform validate
+      - working-directory: envs/${{ matrix.environment }}
+        run: terraform plan -input=false
+
+  apply:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - working-directory: envs/${{ inputs.environment }}
+        run: terraform init -backend-config=backend.hcl
+      - working-directory: envs/${{ inputs.environment }}
+        run: terraform apply -input=false -auto-approve
