@@ -18,6 +18,7 @@ Terraform implementation for AWS infrastructure backing the e-commerce platform.
 ## Repository Layout
 
 - `bootstrap`: one-time state backend and GitHub OIDC setup
+- `github`: GitHub repository environments, variables, and branch protection automation
 - `modules/environment`: reusable environment stack
 - `envs/dev|staging|prod`: root modules for each environment
 
