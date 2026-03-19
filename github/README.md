@@ -20,6 +20,10 @@ Export a GitHub token with repository administration permissions:
 export GITHUB_TOKEN=your_token_here
 ```
 
+For GitHub Actions in this repository, store the same token as:
+
+- `ADMIN_GITHUB_TOKEN`
+
 ## Usage
 
 ```bash

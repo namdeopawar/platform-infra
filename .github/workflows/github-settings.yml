@@ -1,0 +1,52 @@
+name: github-settings
+
+on:
+  pull_request:
+    paths:
+      - "github/**"
+      - ".github/workflows/github-settings.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "github/**"
+      - ".github/workflows/github-settings.yml"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply GitHub repository settings
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-plan:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.ADMIN_GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - working-directory: github
+        run: terraform init
+      - run: terraform fmt -check -recursive github
+      - working-directory: github
+        run: terraform validate
+      - working-directory: github
+        run: terraform plan -input=false
+
+  apply:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.ADMIN_GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - working-directory: github
+        run: terraform init
+      - working-directory: github
+        run: terraform apply -input=false -auto-approve

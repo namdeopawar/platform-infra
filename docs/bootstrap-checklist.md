@@ -20,6 +20,7 @@ Repository variables:
 Repository secrets:
 
 - `AWS_ROLE_ARN=<bootstrap infra CI role ARN>`
+- `ADMIN_GITHUB_TOKEN=<token with repository administration permissions>`
 
 Environments:
 
